@@ -1,0 +1,2 @@
+# Ricochet-Lab
+AI slop
