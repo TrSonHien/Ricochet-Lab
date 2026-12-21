@@ -22,7 +22,10 @@ Hai lượt đầu cả ba cùng 3 HP; lượt cuối Codex và AGY 3 HP, Hermes
 - Bổ sung bộ benchmark công khai dùng chung cho cả ba agent, ngoài Chase/Orbit hiện tại. Bộ thử cần có kịch bản điều hướng giữa các vùng của Megacity khi ít nguy hiểm, tank truy đuổi biết tìm đường, tank di chuyển né tránh, và tank phòng thủ. Các đối thủ luyện tập công khai chỉ dùng engine/quan sát công khai.
 - Ghi metric theo từng lượt và slot: kết quả, HP còn lại, tổng sát thương gây/nhận (nếu đo được từ sự kiện đầu đạn), phát bắn, thời điểm giao tranh, quãng đường, số lần và chuỗi tick bị chặn di chuyển, thời gian tìm đường đến waypoint, thời gian tính toán. Phân biệt kẹt thật (có lệnh di chuyển nhưng vị trí không đổi nhiều tick) với dừng có chủ đích để ngắm/né.
 - Đầu tiên benchmark V1 trên cùng kịch bản để lấy mốc, sau đó mỗi agent tự benchmark V2. Có replay/trace các tình huống thất bại. Có thể chạy các lượt xoay slot độc lập song song để giảm thời gian chờ nhưng giữ nguyên quy tắc lockstep và trạng thái đầu mỗi trận.
-- Chuẩn bị runner có tùy chọn chạy ba bản V2 theo đường dẫn riêng, giữ nguyên runner/bot V1 và file replay cũ. Tên lệnh benchmark V2 chính thức sẽ được chốt khi thực hiện bước này; hiện lệnh công khai sẵn có là `node match.mjs train-ffa bots/<file>.mjs megacity`.
+- Chuẩn bị runner có tùy chọn chạy ba bản V2 theo đường dẫn riêng, giữ nguyên runner/bot V1 và file replay cũ. Lệnh chính thức đã chốt:
+  - Benchmark chung: `node benchmark-megacity.mjs bots/<file>.mjs --name <label> --scenario all --seed 101 --json <out.json>` (các scenario: `navigation`, `chase`, `evade`, `defend`, `mixed`, `baseline`; hỗ trợ `--slots`, `--seed`, `--trace`, `--replay`, `--compare`).
+  - Luyện tập nhanh: `node match.mjs train-ffa bots/<agent>-megacity.mjs megacity`.
+  - Chung kết Megacity V2: `node match.mjs ffa-megacity-v2` (yêu cầu native `createFreeForAllBot()` cho cả ba file `bots/codex-megacity.mjs`, `bots/agy-megacity.mjs`, `bots/hermes-megacity.mjs`, xuất `ffa-megacity-v2-replay.html`).
 
 ## 2. Nhiệm vụ kỹ thuật chung cho cả ba agent
 

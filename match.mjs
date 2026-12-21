@@ -2,7 +2,6 @@ import { access, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { baseline, createArena, createFreeForAll, TRIAD_MAP, normalize, RATE, step, TICK_LIMIT, MAPS } from './arena.mjs';
-import { decide as example } from './bot-example.mjs';
 import { drawArena, fitArena, TEAM_COLORS, updateScoreboard, bindFullscreen } from './render.mjs';
 
 export const SEED = 101;
@@ -42,8 +41,8 @@ export function adaptDuelBot(createBot) {
 }
 
 export async function playRound(players, record = false, map = 'classic') {
-  const freeForAll=map===TRIAD_MAP.id;
-  const arena=freeForAll?createFreeForAll(SEED):createArena(SEED,map);
+  const freeForAll=players.length===3 || map===TRIAD_MAP.id;
+  const arena=freeForAll?createFreeForAll(SEED,map):createArena(SEED,map);
   if (players.length!==arena.tanks.length) throw new Error(`Expected ${arena.tanks.length} players for ${map}`);
   const bots=await Promise.all(players.map(player => {
     const factory=freeForAll ? player.createFreeForAllBot ?? (player.createBot && adaptDuelBot(player.createBot)) : player.createBot;
@@ -69,10 +68,13 @@ export async function playRound(players, record = false, map = 'classic') {
     }));
     step(arena, actions);
     capture();
+    if (record && freeForAll && map==='megacity' && arena.tick%300===0) {
+      console.log(`Megacity · ${players.map(player=>player.name).join(' / ')} · tick ${arena.tick}/${arena.tickLimit} · HP ${arena.tanks.map(tank=>tank.hp).join('-')}`);
+    }
   }
   const winner = arena.result === 'draw' ? 'draw' : players[arena.tanks.findIndex(t=>t.id===arena.result)].name;
   return {
-    map, mapName: freeForAll?TRIAD_MAP.name:MAPS.find(candidate => candidate.id === map).name,
+    map, mapName: map===TRIAD_MAP.id?TRIAD_MAP.name:MAPS.find(candidate => candidate.id === map).name,
     width: arena.width, height: arena.height, tickLimit: arena.tickLimit ?? TICK_LIMIT,
     players: players.map(player => player.name), winner,
     hp: arena.tanks.map(tank => tank.hp), ticks: arena.tick,
@@ -107,17 +109,17 @@ async function playPair(first, second, record = false, maps = ['classic']) {
   }
   return summarize([first,second],rounds);
 }
-async function playTriad(players,record=false) {
+async function playTriad(players,record=false,map=TRIAD_MAP.id) {
   const rounds=[];
   for (let i=0;i<players.length;i++) {
     const rotated=[...players.slice(i),...players.slice(0,i)];
-    const round=await playRound(rotated,record,TRIAD_MAP.id);
+    const round=await playRound(rotated,record,map);
     rounds.push(round); reportRound(round);
   }
   return summarize(players,rounds);
 }
 
-function replayHTML(data, css) {
+export function replayHTML(data, css) {
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -212,6 +214,7 @@ selectRound(0);
 async function main() {
   const [command, path, map = 'classic'] = process.argv.slice(2);
   if (command === 'train' && path) {
+    const {decide:example}=await import('./bot-example.mjs');
     const maps = map === 'all' ? MAPS.map(item => item.id) : [map];
     if (maps.some(id => !MAPS.some(item => item.id === id))) throw new Error(`Unknown map: ${map}`);
     const bot = await loadBot(path, 'Candidate');
@@ -226,13 +229,40 @@ async function main() {
     const bot=await loadBot(path,'Candidate');
     const chase={name:'Chase',createFreeForAllBot:()=> (state,side)=>baseline(state,state.tanks.findIndex(t=>t.id===side))};
     const orbit={name:'Orbit',createFreeForAllBot:()=> (state,side)=>baseline(state,state.tanks.findIndex(t=>t.id===side),'orbit')};
-    await playTriad([bot,chase,orbit]);
+    await playTriad([bot,chase,orbit],false,process.argv[4]??TRIAD_MAP.id);
+  } else if (command === 'ffa-megacity-v2') {
+    const args = process.argv.slice(3);
+    const paths = { codex: 'bots/codex-megacity.mjs', agy: 'bots/agy-megacity.mjs', hermes: 'bots/hermes-megacity.mjs' };
+    let outFile = 'ffa-megacity-v2-replay.html';
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '--codex') paths.codex = args[++i];
+      else if (args[i] === '--agy') paths.agy = args[++i];
+      else if (args[i] === '--hermes') paths.hermes = args[++i];
+      else if (args[i] === '--out') outFile = args[++i];
+      else throw new Error(`Unknown option for ffa-megacity-v2: ${args[i]}`);
+    }
+    const players = await Promise.all([
+      loadBot(paths.codex, 'Codex'),
+      loadBot(paths.agy, 'AGY'),
+      loadBot(paths.hermes, 'Hermes')
+    ]);
+    for (const player of players) {
+      if (typeof player.createFreeForAllBot !== 'function') {
+        throw new Error(`${player.name} V2 submission must export native createFreeForAllBot() (no 1v1 adapter allowed)`);
+      }
+    }
+    const data = await playTriad(players, true, 'megacity');
+    const css = await readFile(new URL('./spectator.css', import.meta.url), 'utf8');
+    await writeFile(outFile, replayHTML(data, css));
+    console.log(`Replay saved to ${outFile}`);
   } else if (command === 'ffa') {
     const players=await Promise.all([loadBot('bots/codex.mjs','Codex'),loadBot('bots/agy.mjs','AGY'),loadBot('bots/hermes.mjs','Hermes')]);
-    const data=await playTriad(players,true);
+    const selectedMap=path??TRIAD_MAP.id;
+    const data=await playTriad(players,true,selectedMap);
     const css=await readFile(new URL('./spectator.css',import.meta.url),'utf8');
-    await writeFile('ffa-replay.html',replayHTML(data,css));
-    console.log('Replay saved to ffa-replay.html');
+    const output=selectedMap===TRIAD_MAP.id?'ffa-replay.html':`ffa-${selectedMap}-replay.html`;
+    await writeFile(output,replayHTML(data,css));
+    console.log(`Replay saved to ${output}`);
   } else if (command === 'final' || command === 'series' || command === 'duel') {
     if (command === 'duel' && !MAPS.some(item => item.id === path)) throw new Error(`Unknown map: ${path ?? '(missing)'}`);
     const codex = await loadBot('bots/codex.mjs', 'Codex');
@@ -244,7 +274,7 @@ async function main() {
     await writeFile(output, replayHTML(data,css));
     console.log(`Replay saved to ${output}`);
   } else {
-    console.log('Usage: node match.mjs train bots/<name>.mjs [map-id|all] | node match.mjs final | node match.mjs duel <map-id> | node match.mjs series | node match.mjs train-ffa bots/<name>.mjs | node match.mjs ffa');
+    console.log('Usage: node match.mjs train bots/<name>.mjs [map-id|all] | node match.mjs final | node match.mjs duel <map-id> | node match.mjs series | node match.mjs train-ffa bots/<name>.mjs [triad|megacity] | node match.mjs ffa [triad|megacity] | node match.mjs ffa-megacity-v2 [--codex p --agy p --hermes p --out file]');
     process.exitCode = 1;
   }
 }

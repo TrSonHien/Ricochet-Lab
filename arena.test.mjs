@@ -139,3 +139,18 @@ test('free-for-all resolves three-way collisions and time-limit leaders', () => 
   step(arena,[idle,idle,idle]);
   assert.equal(arena.result,'draw');
 });
+
+test('Megacity free-for-all keeps the original maze and has three clear equidistant starts', () => {
+  for (const seed of [0,101,4294967295]) {
+    const arena=createFreeForAll(seed,'megacity'), duel=createArena(seed,'megacity');
+    assert.deepEqual(arena.walls,duel.walls);
+    assert.equal(arena.tickLimit,duel.tickLimit);
+    const [a,b,c]=arena.tanks;
+    const distances=[[a,b],[a,c],[b,c]].map(([first,second])=>Math.hypot(first.x-second.x,first.y-second.y));
+    assert.ok(distances.every(d=>Math.abs(d-distances[0])<1e-8));
+    for (const tank of arena.tanks) {
+      assert.ok(tank.x>=.24&&tank.x<=arena.width-.24&&tank.y>=.24&&tank.y<=arena.height-.24);
+      assert.ok(!arena.walls.some(w=>tank.x>w.x-.24&&tank.x<w.x+w.w+.24&&tank.y>w.y-.24&&tank.y<w.y+w.h+.24));
+    }
+  }
+});

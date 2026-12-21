@@ -48,9 +48,20 @@ The native bot factory is `createFreeForAllBot()`, which returns `decide(state, 
 ```sh
 node match.mjs train-ffa bots/hermes.mjs
 node match.mjs ffa
+node match.mjs ffa megacity
 ```
 
-The first command rotates a candidate against two public sparring bots. The second runs three rounds with Codex, AGY and Hermes, rotating all spawn positions and writes `ffa-replay.html`. The exact challenge and submission instructions are in `HERMES.md`.
+The first command rotates a candidate against two public sparring bots. The second runs three rounds with Codex, AGY and Hermes, rotating all spawn positions and writes `ffa-replay.html`. For the three-player Megacity rematch, run `node match.mjs ffa megacity`; this uses the original 34 × 24 maze and 2400-tick limit, rotates three equally spaced spawns and writes `ffa-megacity-replay.html`. The exact challenge and submission instructions are in `HERMES.md`.
+
+### Megacity V2 benchmark and tournament
+
+```sh
+node benchmark-megacity.mjs bots/<file>.mjs --name <label> --scenario all --seed 101 --json report.json
+node match.mjs train-ffa bots/<agent>-megacity.mjs megacity
+node match.mjs ffa-megacity-v2
+```
+
+`benchmark-megacity.mjs` evaluates any bot across six public Megacity FFA scenarios (`navigation`, `chase`, `evade`, `defend`, `mixed`, `baseline`) and all three spawn slots using only public observations. It reports points, remaining HP, damage dealt/taken, self-damage, shot quality (`direct` / `ricochet` / `wall`), first LOS/hit/approach ticks, minimum maze-path distance, distance traveled, blocked ticks, genuinely stuck streaks (commanded movement with minimal displacement, separated from intentional pauses), and per-tick compute latency (`avg` / `p95` / `max` ms). Pass `--trace <file.json>` for stuck/loss diagnostics, `--replay <dir>` for standalone scenario replays, and `--compare <baseline.json>` to diff against a prior baseline. `node match.mjs ffa-megacity-v2` loads the three native V2 submissions (`bots/codex-megacity.mjs`, `bots/agy-megacity.mjs`, `bots/hermes-megacity.mjs`), enforces `createFreeForAllBot()`, and writes `ffa-megacity-v2-replay.html` without touching V1 bots or replays.
 
 ## JSON bot API
 

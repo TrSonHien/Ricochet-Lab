@@ -35,7 +35,20 @@ export function createArena(seed, map = 'classic') {
   ]};
 }
 // Three equally spaced starts. Each competitor rotates through all three slots.
-export function createFreeForAll(seed) {
+export function createFreeForAll(seed, map = TRIAD_MAP.id) {
+  if (map === 'megacity') {
+    const {spawnX,spawnY,...layout}=buildMap(map,seed);
+    const cx=layout.width/2, cellWidth=layout.width/15, cellHeight=layout.height/11;
+    // Use the regular maze floor cells. The two bottom starts are cell
+    // centers; the top start completes the equilateral triangle inside its cell.
+    const offset=4*cellWidth, bottom=8.5*cellHeight, top=bottom-Math.sqrt(3)*offset;
+    const positions=[{x:cx,y:top},{x:cx+offset,y:bottom},{x:cx-offset,y:bottom}];
+    const cy=(top+2*bottom)/3;
+    const tanks=['cyan','amber','violet'].map((id,i)=>({id,...positions[i],
+      angle:(Math.atan2(cy-positions[i].y,cx-positions[i].x)+TAU)%TAU,hp:3,cooldown:0}));
+    return {seed,...layout,tick:0,result:null,shots:[],tanks};
+  }
+  if (map !== TRIAD_MAP.id) throw new RangeError(`Unsupported free-for-all map: ${map}`);
   const {width,height,tickLimit} = TRIAD_MAP;
   const cx=width/2, cy=height/2;
   const walls=[{x:cx-.6,y:cy-.6,w:1.2,h:1.2}];
