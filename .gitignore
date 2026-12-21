@@ -1,0 +1,9 @@
+# Generated competition output
+*-replay.html
+# Machine-local tooling and configuration
+.agents/
+.codex/
+.aws/
+node_modules/
+.env
+.env.*

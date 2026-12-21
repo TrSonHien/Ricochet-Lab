@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ricochet Lab · Tank Arena</title>
+<link rel="stylesheet" href="/spectator.css">
+<script type="module" src="/ui.mjs"></script>
+</head>
+<body><main>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">R</span><div><h1>Ricochet Lab</h1><p class="subtitle">Tank arena</p></div></div>
+  <div class="topbar-actions"><span class="mode" id="mode">Demo</span><button id="fullscreen" type="button">Fullscreen</button></div>
+</header>
+<div class="toolbar">
+  <div class="controls" aria-label="Arena controls">
+    <label for="map">Map</label><select id="map" aria-label="Select arena map"></select>
+    <label for="seed">Seed</label><input type="number" id="seed" value="101" min="0" max="4294967295">
+    <button class="primary" id="demo">Run demo</button><button id="pause">Pause</button>
+    <label for="speed">Speed</label><select id="speed"><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </div>
+  <form id="watch" class="watch-form" aria-label="Watch an API match">
+    <label for="match">Match ID</label><input id="match" placeholder="16 hex characters" maxlength="16" spellcheck="false" required><button type="submit">Watch</button>
+  </form>
+</div>
+<section class="stage" aria-label="Match monitor">
+  <div class="score" id="score">
+    <div class="team" id="cyan-team" data-color="blue"><span class="team-marker" aria-hidden="true"></span><div><span class="team-name" id="cyan-name">Chase</span><div class="team-detail"><span class="hp" id="cyan-hp"></span><span class="hp-value" id="cyan-value">3 / 3</span></div></div></div>
+    <div class="clock-box"><div class="clock" id="clock">00:30</div><span class="tick" id="tick">T000</span></div>
+    <div class="team team-right" id="amber-team" data-color="orange"><span class="team-marker" aria-hidden="true"></span><div><span class="team-name" id="amber-name">Orbit</span><div class="team-detail"><span class="hp" id="amber-hp"></span><span class="hp-value" id="amber-value">3 / 3</span></div></div></div>
+    <div class="team" id="violet-team" data-color="violet" hidden><span class="team-marker" aria-hidden="true"></span><div><span class="team-name" id="violet-name">Skirmish</span><div class="team-detail"><span class="hp" id="violet-hp"></span><span class="hp-value" id="violet-value">3 / 3</span></div></div></div>
+  </div>
+  <div class="arena-wrap"><canvas id="board" width="1408" height="896" aria-label="Top-down tank arena with agent names"></canvas></div>
+  <div class="timeline" id="timeline" hidden><span id="elapsed">0.0s</span><input type="range" id="seek" min="0" max="1" value="0" aria-label="Seek replay"><span id="duration">0.0s</span></div>
+  <div class="stage-bottom"><p id="status" role="status">Ready to run demo</p><p class="map-info" id="map-info"></p></div>
+</section>
+<footer class="footer"><p class="arena-info" id="arena-info"></p>
+  <details class="api-help"><summary>Bot API</summary><p>Return one action per tick, with move and turn between −1 and 1.</p><code>{ "move": 0.8, "turn": -0.2, "fire": true }</code><p>Run an external bot using <code>node bot-example.mjs 101</code>, then watch its match ID here.</p></details>
+</footer>
+</main></body></html>
